@@ -53,9 +53,9 @@
 /* Verlässliche Feldzentrierung: eigener, vollbreiter Zentrierungsbereich statt typografischer Inline-Breite. */
 .tile{position:relative;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);place-items:center;align-content:center;text-align:center;transform-origin:50% 50%;-webkit-transform-origin:50% 50%;}
 .tile .n,.tile .icon{grid-column:1;justify-self:stretch;align-self:center;width:100%;min-width:0;margin:0;padding:0;text-align:center;letter-spacing:0;line-height:1;display:grid;place-items:center;position:relative;left:auto;right:auto;transform:none;-webkit-transform:none;}
-.tile .n{font-variant-emoji:emoji;}
+.tile .n{font-variant-emoji:emoji;color:#f8dc91;text-shadow:0 1px 2px #4b3515,0 0 6px #f2c66d55;}
 .tile .icon{font-variant-emoji:emoji;}
-.tile .starttile,.tile .endtile{display:block;width:100%;margin:0;padding:0;text-align:center;letter-spacing:0;line-height:1;overflow-wrap:anywhere;}
+.tile .starttile,.tile .endtile{display:block;width:100%;margin:0;padding:0;text-align:center;letter-spacing:0;line-height:1;overflow-wrap:anywhere;color:#292319;text-shadow:none;}
 .tile .pawnrow{position:absolute;left:0;right:0;bottom:6px;width:100%;height:0;margin:0;padding:0;display:block;overflow:visible;transform:none;-webkit-transform:none;}
 
 /* Präziser Anker: Die Feld-Inhalte messen sich nicht mehr über Inline-Glyphenbreite/Zeilenraster. */
@@ -64,7 +64,7 @@
 .tile .n{top:50%;}
 .tile .icon{top:50%;width:40px;height:40px;line-height:40px;}
 .tile:has(.endtile) .icon{height:70px;line-height:70px;}
-.tile.special .n{visibility:hidden}
+.tile.special .n{visibility:visible;z-index:2;top:30%;height:20px;line-height:20px;font-size:clamp(10px,1.2vw,14px)}.tile-mark{position:absolute;left:50%;top:66%;width:36px;height:36px;display:grid;place-items:center;transform:translate(-50%,-50%);font-size:clamp(15px,1.7vw,22px);line-height:1;pointer-events:none}
 #winScreen.quiz-win .dialog{padding-bottom:30px}
 #winScreen.quiz-win .lock,#winScreen.quiz-win .lockcaption{display:none}
 #winScreen.quiz-win .actions{margin-top:16px}
@@ -176,7 +176,7 @@ const board=document.getElementById('board'), els={};
 let gameTimers=new Set(), count=2, mode='versus', players=[], current=0, deck=[], question=null, locked=true, muted=true, audio=null, toastTimer=null, questionNumber=0, rolling=false, winning=false, hoppingPlayer=null;
 const BOARD_END=23, TILE_COUNT=24, STAR=6, ANGEL=15, dieRotations={1:'rotateX(0deg) rotateY(0deg)',2:'rotateX(0deg) rotateY(-90deg)',3:'rotateX(-90deg) rotateY(0deg)',4:'rotateX(90deg) rotateY(0deg)',5:'rotateX(0deg) rotateY(90deg)',6:'rotateX(0deg) rotateY(180deg)'};
 const positions=[]; for(let r=0;r<4;r++) for(let c=0;c<6;c++) positions.push([r,(r%2===0?c:5-c)]);
-function buildBoard(){board.innerHTML='';for(let i=0;i<TILE_COUNT;i++){const tile=document.createElement('div');tile.className='tile'+([STAR,ANGEL].includes(i)?' special':'');tile.dataset.index=i;tile.style.gridRow=positions[i][0]+1;tile.style.gridColumn=positions[i][1]+1;const title=i===0?'Nazareth':i===BOARD_END?'Bethlehem':i===STAR?'Stern +1':i===ANGEL?'Engel +1':'Feld '+(i+1);tile.setAttribute('aria-label',title);tile.innerHTML=`<span class="n">${i===0?'<span class="starttile">Nazareth</span>':i===BOARD_END?'<span class="endtile">Bethlehem</span>':i===STAR?'✦':i===ANGEL?'☼':i+1}</span><div class="pawnrow"></div>`;board.append(tile)}}
+function buildBoard(){board.innerHTML='';for(let i=0;i<TILE_COUNT;i++){const tile=document.createElement('div');const special=[STAR,ANGEL].includes(i);tile.className='tile'+(special?' special':'');tile.dataset.index=i;tile.style.gridRow=positions[i][0]+1;tile.style.gridColumn=positions[i][1]+1;const title=i===0?'Nazareth':i===BOARD_END?'Bethlehem':i===STAR?`Sternenfeld ${i+1} +1`:i===ANGEL?`Engelfeld ${i+1} +1`:'Feld '+(i+1);tile.setAttribute('aria-label',title);tile.innerHTML=`<span class="n">${i===0?'<span class="starttile">Nazareth</span>':i===BOARD_END?'<span class="endtile">Bethlehem</span>':i+1}</span>${special?`<span class="tile-mark" aria-hidden="true">${i===STAR?'✦':'☼'}</span>`:''}<div class="pawnrow"></div>`;board.append(tile)}}
 function scheduleGame(fn,ms){const id=setTimeout(()=>{gameTimers.delete(id);fn()},ms);gameTimers.add(id);return id}
 function clearGameTimers(){for(const id of gameTimers)clearTimeout(id);gameTimers.clear()}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
