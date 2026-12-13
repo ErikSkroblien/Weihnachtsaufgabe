@@ -132,15 +132,16 @@ body:not(.mission-quiz) > .screen,body:not(.mission-quiz) > .sky,body:not(.missi
 @media(prefers-reduced-motion:reduce){#missionHub *{scroll-behavior:auto!important;transition:none!important}}
 .mission-track{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:640px){.mission-track{grid-template-columns:repeat(2,minmax(0,1fr))}}#wordleLayout{max-width:540px;margin:22px auto 0}.wordle-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.wordle-stat{color:var(--gold);font-size:14px;font-weight:700}.wordle-board{display:grid;gap:7px;max-width:350px;margin:0 auto 22px}.wordle-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.wordle-tile{display:grid;place-items:center;aspect-ratio:1;border:2px solid #ffffff30;border-radius:10px;background:#ffffff08;color:var(--ink);font-size:clamp(20px,6vw,29px);font-weight:800;text-transform:uppercase}.wordle-tile.filled{border-color:#f2c66d99;animation:wordle-pop .12s ease-out}.wordle-tile.correct,.wordle-key.correct{background:#538d4e;border-color:#538d4e}.wordle-tile.present,.wordle-key.present{background:#b59f3b;border-color:#b59f3b}.wordle-tile.absent,.wordle-key.absent{background:#454751;border-color:#454751}.wordle-keyboard{display:grid;gap:7px;max-width:520px;margin:0 auto}.wordle-keyrow{display:flex;justify-content:center;gap:5px}.wordle-key{min-width:0;flex:1;height:48px;padding:0 5px;border:0;border-radius:8px;background:#697080;color:white;font-size:15px;font-weight:700;touch-action:manipulation}.wordle-key.wide{flex:1.5;font-size:12px}.wordle-message{min-height:28px;margin:12px 0;text-align:center;color:var(--muted);font-weight:700}.wordle-hint{padding:12px 15px;border:1px solid #f2c66d36;border-radius:12px;background:#f2c66d0b;color:var(--muted);font-size:14px}.wordle-hint strong{color:var(--gold)}@keyframes wordle-pop{50%{transform:scale(1.08)}}@media(max-width:640px){.wordle-key{height:44px}.wordle-board{gap:5px}.wordle-row{gap:5px}}
 
-#trailerScreen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#080d18;opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}#gameTrailer{display:block;width:100%;height:100%;object-fit:contain;background:#080d18}#trailerStart{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);min-width:140px;padding:14px 28px;border:1px solid #ffe4a2;border-radius:999px;background:linear-gradient(135deg,#f5d98e,#dcaa5c);color:#251c17;font:700 20px var(--sans);box-shadow:0 8px 32px #0009;cursor:pointer}#trailerScreen.is-playing #trailerStart{display:none}body.trailer-active{overflow:hidden}body.trailer-active>#trailerScreen~.sky,body.trailer-active>#trailerScreen~.shell{visibility:hidden}#trailerScreen.is-ending{opacity:0;visibility:hidden;pointer-events:none}@media(prefers-reduced-motion:reduce){#trailerScreen{transition:none}}
+#trailerScreen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#080d18;opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}#gameTrailer{display:block;width:100%;height:100%;object-fit:contain;background:#080d18}#trailerStart{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);min-width:140px;padding:14px 28px;border:1px solid #ffe4a2;border-radius:999px;background:linear-gradient(135deg,#f5d98e,#dcaa5c);color:#251c17;font:700 20px var(--sans);box-shadow:0 8px 32px #0009;cursor:pointer}#trailerScreen.is-playing #trailerStart{display:none}#trailerMessage{position:absolute;z-index:2;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(90vw,600px);padding:10px 14px;border-radius:10px;background:#080d18dd;color:#fff0c8;text-align:center}#trailerScreen.is-playing #trailerMessage{display:none}body.trailer-active{overflow:hidden}body.trailer-active>#trailerScreen~.sky,body.trailer-active>#trailerScreen~.shell{visibility:hidden}#trailerScreen.is-ending{opacity:0;visibility:hidden;pointer-events:none}@media(prefers-reduced-motion:reduce){#trailerScreen{transition:none}}
 </style>
 </head>
 <body class="trailer-active">
 <section id="trailerScreen" aria-label="Spieltrailer">
   <video id="gameTrailer" playsinline preload="auto" aria-label="Trailer: Rettet das Weihnachtsgeschenk">
-    <source src="2026_12_13-10_15_40-xai-grok-imagine-video-1.5-lite.mp4" type="video/mp4">
+    <source src="2026_12_13-14_26_56-xai-grok-imagine-video-1.5-lite.mp4" type="video/mp4">
   </video>
   <button id="trailerStart" type="button">Start</button>
+  <p id="trailerMessage" role="status">Video wird geladen …</p>
 </section>
 <div class="sky" aria-hidden="true"></div>
 <main class="shell">
@@ -273,14 +274,22 @@ document.getElementById('lockForm').addEventListener('submit',e=>{e.preventDefau
     },700);
   }
   const startButton=document.getElementById('trailerStart');
+  const message=document.getElementById('trailerMessage');
+  video.addEventListener('loadedmetadata',()=>{message.textContent='Bereit – drücke Start, um den Trailer mit Ton abzuspielen.';});
   video.addEventListener('ended',()=>window.setTimeout(finishTrailer,3000),{once:true});
-  video.addEventListener('error',()=>{startButton.disabled=true;startButton.textContent='Video nicht verfügbar';});
-  startButton.addEventListener('click',()=>{
-    video.muted=false;
-    video.volume=1;
-    video.play().then(()=>screen.classList.add('is-playing')).catch(()=>{
-      startButton.textContent='Erneut starten';
-    });
+  video.addEventListener('error',()=>{startButton.disabled=true;message.textContent='Das Video konnte nicht geladen werden. Prüfe, ob die MP4-Datei neben der HTML-Datei liegt.';});
+  startButton.addEventListener('click',async()=>{
+    startButton.disabled=true;
+    message.textContent='Trailer startet …';
+    try{
+      video.muted=false;
+      video.volume=1;
+      await video.play();
+      screen.classList.add('is-playing');
+    }catch(error){
+      startButton.disabled=false;
+      message.textContent=`Wiedergabe fehlgeschlagen (${error.name}). Prüfe die Videodatei oder versuche es erneut.`;
+    }
   });
 })();
 </script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8607d2a720d14b038279025b2b5a82e5","spa":2}' crossorigin="anonymous"></script>
