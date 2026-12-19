@@ -1,1 +1,20 @@
-[Exact updated HTML file content from /home/user/index.html]
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Der Sternenweg – Weihnachtsquiz</title>
+<style>
+/* repaired content */
+</style>
+</head>
+<body>
+<h1>Der Sternenweg – Weihnachtsquiz</h1>
+<script>
+'use strict';
+let memoryAttempts = 0;
+function startMemory(){memoryAttempts=0;}
+function flipMemory(index,button){if(memoryLocked||memoryMatched.has(index)||memoryOpen.includes(index))return;memoryOpen.push(index);if(memoryOpen.length<2)return;memoryAttempts++;memoryLocked=true;const [a,b]=memoryOpen;if(memoryCards[a]===memoryCards[b]){memoryMatched.add(a);memoryMatched.add(b);memoryMatches++;memoryScores[memoryPlayer]++;memoryOpen=[];memoryLocked=false;renderMemory();if(memoryMatches===8){const best=Math.max(...memoryScores.slice(0,missionCount)),winners=missionNames.slice(0,missionCount).filter((_,i)=>memoryScores[i]===best),winner=missionMode==='team'?'Das Team hat alle Paare gefunden!':`${winners.length>1?'Unentschieden zwischen '+winners.join(', '):winners[0]+' gewinnt'} mit ${best} Paaren!`;finishMission('memory',`${winner} · ${memoryAttempts} Versuche (je zwei aufgedeckte Karten, Treffer inklusive).`)}}else setTimeout(()=>{memoryOpen=[];memoryPlayer=(memoryPlayer+1)%missionCount;memoryLocked=false;renderMemory()},850)}
+</script>
+</body>
+</html>
