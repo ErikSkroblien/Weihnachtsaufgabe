@@ -27,12 +27,14 @@ jobs:
               if n != 1:
                   raise ValueError(f'Erwartete genau einen Treffer, fand {n}: {pattern}')
               s = s2
+          replace(r'// HIER die drei Zahlen des Zahlenschlosses eintragen \(jede Ziffer 0–9; mehrstellige Werte werden mit angezeigt\)\.', '// HIER die vier Zahlen des Zahlenschlosses eintragen (jede Ziffer 0–9).')
           replace(r'(\bSCHLOSS_CODE\s*=\s*)\[\s*(?:1\s*,\s*2\s*,\s*3\s*,\s*4|8\s*,\s*3\s*,\s*1\s*,\s*5)\s*\]', r'\g<1>[8, 3, 1, 5]')
           replace(r'function startMemory\([^)]*\)\s*\{', lambda m: 'let memoryAttemptCount = 0;\n' + m[0] + 'memoryAttemptCount = 0;')
           replace(r'if\(memoryOpen\.length<2\)return;memoryLocked=true;', 'if(memoryOpen.length<2)return;memoryAttemptCount++;memoryLocked=true;')
-          replace(r'(finishMission\([\x27"]memory[\x27"],\s*)([^;\n]+?)(\))(?=\s*[;,}\n])', lambda m: m[1] + '(' + m[2] + ') + ` · Versuche: ${memoryAttemptCount}`' + m[3])
+          replace(r'(finishMission\([\x27\"]memory[\x27\"],\s*)([^;\n]+?)(\))(?=\s*[;,}\n])', lambda m: m[1] + '(' + m[2] + ') + ` · Versuche: ${memoryAttemptCount}`' + m[3])
+          replace(r"function revealWin\(p\)\{winning=true;sound\('win'\);if\(document\.body\.classList\.contains\('mission-quiz'\)\)\{const next=document\.getElementById\('continueQuizMission'\);", "function revealWin(p){winning=true;sound('win');if(document.body.classList.contains('mission-quiz')){document.getElementById('winnerTitle').textContent=mode==='team'?'Gemeinsam in Bethlehem!':`Bethlehem, ${p?.name||'Ihr'}!`;document.getElementById('winnerText').textContent=mode==='team'?'Euer Team ist angekommen – ihr gewinnt gemeinsam.':`${p?.name||'Ihr'} ist angekommen und gewinnt das Spiel.`;const next=document.getElementById('continueQuizMission');")
           p.write_text(s)
-          for i, script in enumerate(re.findall(r'<script\b[^>]*>(.*?)</script\s*>', s, re.I | re.S)):
+          for i, script in enumerate(re.findall(r'<script\\b[^>]*>(.*?)</script\\s*>', s, re.I | re.S)):
               if script.strip():
                   Path(f'/tmp/spiel-{i}.mjs').write_text(script)
           PY
@@ -43,5 +45,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- index.html
-          git commit -m 'Spielseite mit Memory-Versuchszähler wiederherstellen'
+          git commit -m 'Spielseite mit Bethlehem-Feedback und Memory-Versuchszähler aktualisieren'
           git push origin HEAD:refs/heads/test/index-actions
