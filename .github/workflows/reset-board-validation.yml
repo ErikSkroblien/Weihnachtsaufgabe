@@ -1,0 +1,48 @@
+name: Clear answer validation on game reset
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/reset-board-validation.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply exact guarded reset patch and validate scripts
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git hash-object index.html)" = 071a0dc4e13c6769d9498ad89a64a2e13f739dc8
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text()
+          old = "function resetGame(){document.body.classList.remove('answer-ready');"
+          new = "function resetGame(){document.body.classList.remove('answer-ready');board.classList.remove('answer-correct','answer-incorrect');"
+          assert s.count(old) == 1, f'Expected one reset anchor, got {s.count(old)}'
+          s = s.replace(old, new, 1)
+          assert "board.classList.toggle('answer-correct',good)" in s
+          assert "board.classList.toggle('answer-incorrect',!good)" in s
+          assert "board.classList.remove('answer-correct','answer-incorrect')" in s
+          p.write_text(s)
+          import re
+          scripts = [x for x in re.findall(r'<script\b[^>]*>(.*?)</script\s*>', s, re.I | re.S) if x.strip()]
+          assert scripts, 'No inline scripts to validate'
+          for i, script in enumerate(scripts):
+              Path(f'/tmp/script-{i}.js').write_text(script)
+          PY
+          for script in /tmp/script-*.js; do node --check "$script"; done
+      - name: Commit guarded publication
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/main
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          git diff --cached --check
+          git commit -m 'Clear validation colors when resetting game'
+          git push origin HEAD:refs/heads/main
