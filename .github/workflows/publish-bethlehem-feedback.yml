@@ -1,0 +1,77 @@
+name: Publish Bethlehem answer feedback
+on:
+  push:
+    branches: [bethlehem-answer-feedback]
+    paths: [.github/workflows/publish-bethlehem-feedback.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bethlehem-answer-feedback
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply exact feedback and quiz-copy edits
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          p = Path('index.html')
+          s = p.read_text()
+          def once(old, new):
+              global s
+              n = s.count(old)
+              if n != 1:
+                  raise SystemExit(f'expected one anchor, found {n}: {old[:90]!r}')
+              s = s.replace(old, new, 1)
+          once('function newQuestion(){if(!deck.length)', "function newQuestion(){board.classList.remove('answer-correct','answer-incorrect');if(!deck.length)")
+          once("sound(good?'correct':'wrong');const p=activePawn();", "sound(good?'correct':'wrong');board.classList.toggle('answer-correct',good);board.classList.toggle('answer-incorrect',!good);const p=activePawn();")
+          once("function resetGame(){document.body.classList.remove('answer-ready');", "function resetGame(){document.body.classList.remove('answer-ready');board.classList.remove('answer-correct','answer-incorrect');")
+          pattern = r'(const QUESTIONS = )(.*?)(;\\nconst FIGURES)'
+          m = re.search(pattern, s, re.S)
+          if not m: raise SystemExit('QUESTIONS anchor not found')
+          q = json.loads(m.group(2))
+          for item in q:
+              item[3] = item[3].replace(' (Lukas ', ' (Lukasevangelium ')
+          edits = {
+            (6,0): ('laut Lukas','laut dem Lukasevangelium'),
+            (7,0): ('Lukas datiert','Das Lukasevangelium datiert'),
+            (8,0): ('laut Lukas','laut dem Lukasevangelium'),
+            (11,0): ('laut Lukas','laut dem Lukasevangelium'),
+            (11,3): ('Lukas sagt,','Das Lukasevangelium sagt,'),
+            (30,0): ('laut Lukas','laut dem Lukasevangelium'),
+            (44,0): ('Lukas oder Matthäus','das Lukasevangelium oder das Matthäusevangelium'),
+            (45,0): ('laut Lukas','laut dem Lukasevangelium'),
+            (45,3): ('Lukas berichtet','Das Lukasevangelium berichtet'),
+            (46,3): ('Lukas und Matthäus','Das Lukasevangelium und das Matthäusevangelium'),
+            (47,0): ('spricht Lukas als Verantwortliche','nennt das Lukasevangelium als Verantwortliche'),
+            (47,3): ('Lukas sagt,','Das Lukasevangelium sagt,'),
+          }
+          for (i,j),(old,new) in edits.items():
+              if old not in q[i][j]: raise SystemExit(f'quiz anchor mismatch {i}:{j}')
+              q[i][j] = q[i][j].replace(old,new,1)
+          s = s[:m.start(2)] + json.dumps(q, ensure_ascii=False, separators=(',',':')) + s[m.end(2):]
+          p.write_text(s)
+          # Static regression assertions against the implemented handlers / style layers.
+          assert "board.classList.toggle('answer-correct',good)" in s
+          assert "board.classList.toggle('answer-incorrect',!good)" in s
+          assert "board.classList.remove('answer-correct','answer-incorrect')" in s
+          assert 'Lukasevangelium' in s and 'Matthäusevangelium' in s
+          scripts = re.findall(r'<script\\b([^>]*)>(.*?)</script\\s*>', s, re.S|re.I)
+          for i, (attrs, body) in enumerate(scripts, 1):
+              if body.strip() and not re.search(r'\\bsrc\\s*=', attrs, re.I):
+                  Path(f'/tmp/inline-{i}.js').write_text(body)
+          PY
+          for f in /tmp/inline-*.js; do node --check "$f"; done
+          git diff --check
+      - name: Commit patch on feedback branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          git diff --cached --quiet || { git commit -m 'Color only the board backdrop for answer feedback'; git push origin HEAD:bethlehem-answer-feedback; }
