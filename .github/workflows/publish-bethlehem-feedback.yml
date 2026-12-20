@@ -32,7 +32,8 @@ jobs:
           once('function newQuestion(){if(!deck.length)', "function newQuestion(){board.classList.remove('answer-correct','answer-incorrect');if(!deck.length)")
           once("sound(good?'correct':'wrong');const p=activePawn();", "sound(good?'correct':'wrong');board.classList.toggle('answer-correct',good);board.classList.toggle('answer-incorrect',!good);const p=activePawn();")
           once("function resetGame(){document.body.classList.remove('answer-ready');", "function resetGame(){document.body.classList.remove('answer-ready');board.classList.remove('answer-correct','answer-incorrect');")
-          pattern = r'(const QUESTIONS = )(.*?)(;\\nconst FIGURES)'
+          once('.tile{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;', '.board.answer-correct{background:radial-gradient(ellipse at 60% 5%,#6fbd79 0,#39854c 45%,#28613d 70%,#234a34 100%)}.board.answer-incorrect{background:radial-gradient(ellipse at 60% 5%,#e17777 0,#b44747 45%,#873838 70%,#642f37 100%)}.tile{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;')
+          pattern = r'(const QUESTIONS = )(.*?)(;\nconst FIGURES)'
           m = re.search(pattern, s, re.S)
           if not m: raise SystemExit('QUESTIONS anchor not found')
           q = json.loads(m.group(2))
@@ -57,14 +58,15 @@ jobs:
               q[i][j] = q[i][j].replace(old,new,1)
           s = s[:m.start(2)] + json.dumps(q, ensure_ascii=False, separators=(',',':')) + s[m.end(2):]
           p.write_text(s)
-          # Static regression assertions against the implemented handlers / style layers.
           assert "board.classList.toggle('answer-correct',good)" in s
           assert "board.classList.toggle('answer-incorrect',!good)" in s
           assert "board.classList.remove('answer-correct','answer-incorrect')" in s
+          assert '.board.answer-correct{background:' in s and '.board.answer-incorrect{background:' in s
+          assert '.tile.answer-correct' not in s and '.tile.answer-incorrect' not in s
           assert 'Lukasevangelium' in s and 'Matthäusevangelium' in s
-          scripts = re.findall(r'<script\\b([^>]*)>(.*?)</script\\s*>', s, re.S|re.I)
+          scripts = re.findall(r'<script\b([^>]*)>(.*?)</script\s*>', s, re.S|re.I)
           for i, (attrs, body) in enumerate(scripts, 1):
-              if body.strip() and not re.search(r'\\bsrc\\s*=', attrs, re.I):
+              if body.strip() and not re.search(r'\bsrc\s*=', attrs, re.I):
                   Path(f'/tmp/inline-{i}.js').write_text(body)
           PY
           for f in /tmp/inline-*.js; do node --check "$f"; done
