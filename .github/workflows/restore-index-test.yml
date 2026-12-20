@@ -1,0 +1,47 @@
+name: Spielseite testweise wiederherstellen
+on:
+  push:
+    branches: [test/index-actions]
+    paths: [.github/workflows/restore-index-test.yml]
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: HTML aus Historie wiederherstellen und anpassen
+        run: |
+          git show 640747aa06ad0d205e117307de8d61a26d025051:index.html > index.html
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text()
+          assert len(s) > 90000 and '</html>' in s.lower(), 'Unvollständige Ausgangsdatei'
+          def replace(pattern, replacement):
+              global s
+              s2, n = re.subn(pattern, replacement, s)
+              if n != 1:
+                  raise ValueError(f'Erwartete genau einen Treffer, fand {n}: {pattern}')
+              s = s2
+          replace(r'(\bSCHLOSS_CODE\s*=\s*)\[\s*(?:1\s*,\s*2\s*,\s*3\s*,\s*4|8\s*,\s*3\s*,\s*1\s*,\s*5)\s*\]', r'\g<1>[8, 3, 1, 5]')
+          replace(r'function startMemory\([^)]*\)\s*\{', lambda m: 'let memoryAttemptCount = 0;\n' + m[0] + 'memoryAttemptCount = 0;')
+          replace(r'if\(memoryOpen\.length<2\)return;memoryLocked=true;', 'if(memoryOpen.length<2)return;memoryAttemptCount++;memoryLocked=true;')
+          replace(r'(finishMission\([\x27"]memory[\x27"],\s*)([^;\n]+?)(\))(?=\s*[;,}\n])', lambda m: m[1] + '(' + m[2] + ') + ` · Versuche: ${memoryAttemptCount}`' + m[3])
+          p.write_text(s)
+          for i, script in enumerate(re.findall(r'<script\b[^>]*>(.*?)</script\s*>', s, re.I | re.S)):
+              if script.strip():
+                  Path(f'/tmp/spiel-{i}.mjs').write_text(script)
+          PY
+          for script in /tmp/spiel-*.mjs; do node --check "$script"; done
+      - name: Geprüfte Datei nur auf Testbranch speichern
+        run: |
+          test "$GITHUB_REF" = refs/heads/test/index-actions
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          git commit -m 'Spielseite mit Memory-Versuchszähler wiederherstellen'
+          git push origin HEAD:refs/heads/test/index-actions
